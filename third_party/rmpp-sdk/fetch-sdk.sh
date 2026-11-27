@@ -25,7 +25,7 @@ echo "$SDK_SHA256  $TMP_DIR/$SDK_FILE" | sha256sum -c -
 chmod +x "$TMP_DIR/$SDK_FILE"
 mkdir -p "$DEST_DIR"
 echo "Installiere SDK nach $DEST_DIR ..."
-yes | sudo sh "$TMP_DIR/$SDK_FILE" -d "$DEST_DIR"
+printf 'Y\nY\nY\n' | sudo sh "$TMP_DIR/$SDK_FILE" -d "$DEST_DIR"
 
 echo "SDK installiert. Umgebung aktivieren mit:"
 echo "  source $DEST_DIR/environment-setup-cortexa53-crypto-remarkable-linux"
