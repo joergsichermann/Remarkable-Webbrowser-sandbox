@@ -1,0 +1,54 @@
+name: "CI 3: links2 für reMarkable Paper Pro"
+
+on:
+  push:
+  pull_request:
+
+env:
+  RMPP_SDK_DIR: /opt/rmpp-sdk
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache reMarkable Paper Pro SDK
+        uses: actions/cache@v4
+        with:
+          path: /opt/rmpp-sdk
+          key: rmpp-sdk-3.29.1.0-${{ hashFiles('third_party/rmpp-sdk/fetch-sdk.sh') }}
+
+      - name: Download + install reMarkable Paper Pro SDK
+        run: third_party/rmpp-sdk/fetch-sdk.sh "$RMPP_SDK_DIR"
+
+      - name: Verify and extract links2 tarball
+        run: |
+          cd third_party/links2
+          sha256sum -c links-2.30.tar.gz.sha256
+          mkdir -p "$GITHUB_WORKSPACE/build"
+          tar -xzf links-2.30.tar.gz -C "$GITHUB_WORKSPACE/build"
+
+      - name: Apply links2 glibc-const patch
+        run: git apply --directory=build/links-2.30 third_party/links2/patches/links-2.30-const-strchr.patch
+
+      - name: Configure and cross-compile links2 (aarch64)
+        run: |
+          source "$RMPP_SDK_DIR/environment-setup-cortexa53-crypto-remarkable-linux"
+          cd "$GITHUB_WORKSPACE/build/links-2.30"
+          ./configure --host=aarch64-remarkable-linux \
+            --without-x --without-svgalib --without-directfb --without-gpm \
+            --without-freetype --with-ssl --prefix=/usr
+          make -j"$(nproc)"
+          file links
+          file links | grep -q "ARM aarch64"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp links "$GITHUB_WORKSPACE/dist/links-rmpp"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: links2-rmpp-aarch64
+          path: dist/links-rmpp
+          retention-days: 30

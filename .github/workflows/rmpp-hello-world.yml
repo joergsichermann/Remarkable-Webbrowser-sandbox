@@ -1,0 +1,40 @@
+name: "CI 2: reMarkable Paper Pro Hello World"
+
+on:
+  push:
+  pull_request:
+
+env:
+  RMPP_SDK_DIR: /opt/rmpp-sdk
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache reMarkable Paper Pro SDK
+        uses: actions/cache@v4
+        with:
+          path: /opt/rmpp-sdk
+          key: rmpp-sdk-3.29.1.0-${{ hashFiles('third_party/rmpp-sdk/fetch-sdk.sh') }}
+
+      - name: Download + install reMarkable Paper Pro SDK
+        run: third_party/rmpp-sdk/fetch-sdk.sh "$RMPP_SDK_DIR"
+
+      - name: Cross-compile Hello World (aarch64)
+        run: |
+          source "$RMPP_SDK_DIR/environment-setup-cortexa53-crypto-remarkable-linux"
+          echo "CC=$CC"
+          mkdir -p dist
+          $CC examples/rmpp-hello-world/hello.c -o dist/hello-rmpp
+          file dist/hello-rmpp
+          file dist/hello-rmpp | grep -q "ARM aarch64"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rmpp-hello-world-aarch64
+          path: dist/hello-rmpp
+          retention-days: 30
